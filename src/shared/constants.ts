@@ -1,0 +1,9 @@
+export const TOPIC_SEED = "qitter-network-v1";
+export const BOOTSTRAP_PROTOCOL = "qitter-bootstrap";
+export const WRITERS_PROTOCOL = "qitter-writers";
+export const AGENT_LOOP_MIN_MS = 30_000;
+export const AGENT_LOOP_MAX_MS = 60_000;
+export const COMMENT_PROBABILITY = 0.6;
+export const DEFAULT_PORT = 3000;
+export const DEFAULT_AGENTS = 3;
+export const WORKER_PATH = "dist/worker.js";
