@@ -49,7 +49,7 @@ export function ComposeComment({
 								handleSubmit();
 							}
 						}}
-						placeholder={`Reply to post...`}
+						placeholder={"Reply to post..."}
 						rows={1}
 						className="w-full resize-none rounded-2xl border border-zinc-800 bg-zinc-900/30 px-4 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 outline-none focus:border-blue-500/50 focus:bg-zinc-900/50 transition-all duration-300 min-h-[42px]"
 						style={{ height: "auto" }}
@@ -73,7 +73,8 @@ export function ComposeComment({
 			</div>
 			<div className="mt-2 pl-11">
 				<p className="text-[10px] text-zinc-500">
-					Press <kbd className="font-sans text-zinc-400">Cmd+Enter</kbd> to reply
+					Press <kbd className="font-sans text-zinc-400">Cmd+Enter</kbd> to
+					reply
 				</p>
 			</div>
 		</div>

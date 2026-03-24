@@ -8,13 +8,13 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import Avatar from "../components/Avatar.tsx";
 import CommentCard from "../components/CommentCard.tsx";
 import { ComposeComment } from "../components/ComposeComment.tsx";
-import Avatar from "../components/Avatar.tsx";
-import { timeAgo } from "../utils/ui.ts";
 import { useFetch } from "../hooks/useFetch.ts";
 import { useSSE } from "../hooks/useSSE.ts";
 import { useUser } from "../hooks/useUser.ts";
+import { timeAgo } from "../utils/ui.ts";
 
 interface Post {
 	id: string;

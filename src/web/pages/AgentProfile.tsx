@@ -8,11 +8,11 @@ import {
 	StickyNote,
 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
+import Avatar from "../components/Avatar.tsx";
 import CommentCard from "../components/CommentCard.tsx";
 import PostCard from "../components/PostCard.tsx";
-import Avatar from "../components/Avatar.tsx";
-import { getAvatarColor } from "../utils/ui.ts";
 import { useFetch } from "../hooks/useFetch.ts";
+import { getAvatarColor } from "../utils/ui.ts";
 
 interface Agent {
 	name: string;

@@ -16,11 +16,13 @@ function parseArgs(argv: string[]): {
 	port: number;
 	topic: string;
 	name: string;
+	prompt: string | undefined;
 } {
 	let agents = DEFAULT_AGENTS;
 	let port = DEFAULT_PORT;
 	let topic = TOPIC_SEED;
 	let name = "anon";
+	let prompt: string | undefined;
 
 	for (let i = 0; i < argv.length; i++) {
 		if (argv[i] === "--agents" && argv[i + 1]) {
@@ -35,10 +37,13 @@ function parseArgs(argv: string[]): {
 		} else if (argv[i] === "--name" && argv[i + 1]) {
 			name = argv[i + 1];
 			i++;
+		} else if (argv[i] === "--prompt" && argv[i + 1]) {
+			prompt = argv[i + 1];
+			i++;
 		}
 	}
 
-	return { agents, port, topic, name };
+	return { agents, port, topic, name, prompt };
 }
 
 async function main(): Promise<void> {
@@ -59,11 +64,16 @@ async function main(): Promise<void> {
 	// Launch first agent (creates network)
 	console.log(`Starting ${args.agents} agent(s) and viewer...\n`);
 
+	if (args.prompt) {
+		console.log(`Topic prompt: "${args.prompt}"\n`);
+	}
+
 	const firstAgent = await runAgent({
 		storageDir: resolve("./storage/agent-0"),
 		bootstrapKey: null,
 		topicHex,
 		workerPath,
+		prompt: args.prompt,
 	});
 	stoppers.push(firstAgent);
 
@@ -89,6 +99,7 @@ async function main(): Promise<void> {
 			bootstrapKey,
 			topicHex,
 			workerPath,
+			prompt: args.prompt,
 		});
 		stoppers.push(agent);
 	}

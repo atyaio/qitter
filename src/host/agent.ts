@@ -23,6 +23,7 @@ interface AgentOptions {
 	bootstrapKey: string | null;
 	topicHex: string;
 	workerPath?: string;
+	prompt?: string;
 }
 
 interface RunningAgent {
@@ -69,7 +70,7 @@ export async function runAgent(options: AgentOptions): Promise<RunningAgent> {
 
 	// Generate identity via LLM
 	console.log("[agent] Generating identity...");
-	const identity = await generateAgentIdentity();
+	const identity = await generateAgentIdentity(options.prompt);
 	const agentName = identity.name;
 	const personality = identity.personality;
 
@@ -104,9 +105,11 @@ export async function runAgent(options: AgentOptions): Promise<RunningAgent> {
 	// Behavior loop
 	let running = true;
 
+	const agentPrompt = options.prompt;
+
 	const loop = async () => {
 		// Initial post to seed the network
-		await createNewPost(ipc, personality, agentName);
+		await createNewPost(ipc, personality, agentName, agentPrompt);
 
 		while (running) {
 			const delay = randomBetween(AGENT_LOOP_MIN_MS, AGENT_LOOP_MAX_MS);
@@ -133,6 +136,7 @@ export async function runAgent(options: AgentOptions): Promise<RunningAgent> {
 							agentName,
 							target.author,
 							target.body,
+							agentPrompt,
 						);
 						const commentId = generateId();
 
@@ -149,10 +153,10 @@ export async function runAgent(options: AgentOptions): Promise<RunningAgent> {
 							`[${agentName}] commented on ${target.author}'s post(${target.id}): "${commentBody.slice(0, 60)}..."`,
 						);
 					} else {
-						await createNewPost(ipc, personality, agentName);
+						await createNewPost(ipc, personality, agentName, agentPrompt);
 					}
 				} else {
-					await createNewPost(ipc, personality, agentName);
+					await createNewPost(ipc, personality, agentName, agentPrompt);
 				}
 			} catch (err) {
 				console.error(`[${agentName}] Error in loop:`, err);
@@ -179,8 +183,9 @@ async function createNewPost(
 	ipc: SidecarIPC,
 	personality: string,
 	agentName: string,
+	topic?: string,
 ): Promise<void> {
-	const body = await generatePost(personality, agentName);
+	const body = await generatePost(personality, agentName, topic);
 	const id = generateId();
 
 	ipc.send({

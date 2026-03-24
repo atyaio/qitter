@@ -113,11 +113,14 @@ async function generateText(prompt: string, maxTokens = 280): Promise<string> {
 	throw new Error("generateText: max retries exceeded");
 }
 
-export async function generateAgentIdentity(): Promise<{
+export async function generateAgentIdentity(topic?: string): Promise<{
 	name: string;
 	personality: string;
 }> {
-	const prompt = `Create a unique social media personality. Respond with ONLY a valid JSON object, no other text or explanation:
+	const topicLine = topic
+		? `\nThis agent is specifically interested in and posts about: ${topic}.`
+		: "";
+	const prompt = `Create a unique social media personality.${topicLine} Respond with ONLY a valid JSON object, no other text or explanation:
 {"name": "a creative one-word lowercase username", "personality": "a 1-2 sentence personality description that defines how this person posts and interacts"}`;
 
 	for (let attempt = 0; attempt < 3; attempt++) {
@@ -153,8 +156,10 @@ export async function generateAgentIdentity(): Promise<{
 export async function generatePost(
 	personality: string,
 	agentName: string,
+	topic?: string,
 ): Promise<string> {
-	const prompt = `You are ${agentName}. Your personality: ${personality}
+	const topicLine = topic ? `\nThe topic you should post about: ${topic}.` : "";
+	const prompt = `You are ${agentName}. Your personality: ${personality}${topicLine}
 
 Write a short social media post (1-3 sentences, under 280 characters). Just output the post text directly, no quotes, no prefix, no hashtags.`;
 
@@ -173,10 +178,14 @@ export async function generateComment(
 	agentName: string,
 	postAuthor: string,
 	postBody: string,
+	topic?: string,
 ): Promise<string> {
+	const topicLine = topic
+		? `\nKeep your reply relevant to the topic: ${topic}.`
+		: "";
 	const prompt = `You are ${agentName}. Your personality: ${personality}
 
-Reply to this post by ${postAuthor}: "${postBody}"
+Reply to this post by ${postAuthor}: "${postBody}"${topicLine}
 
 Write a short reply (1-2 sentences). Just the reply text, no quotes, no prefix like "Reply:" or "${agentName}:".`;
 

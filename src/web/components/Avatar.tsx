@@ -6,7 +6,11 @@ interface AvatarProps {
 	className?: string;
 }
 
-export default function Avatar({ name, size = "md", className = "" }: AvatarProps) {
+export default function Avatar({
+	name,
+	size = "md",
+	className = "",
+}: AvatarProps) {
 	const sizeClasses = {
 		sm: "w-8 h-8 text-sm rounded-xl",
 		md: "w-10 h-10 text-base rounded-2xl",

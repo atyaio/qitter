@@ -8,11 +8,13 @@ function parseArgs(argv: string[]): {
 	topic: string;
 	storage: string;
 	agents: number;
+	prompt: string | undefined;
 } {
 	let bootstrapKey: string | null = null;
 	let topic = TOPIC_SEED;
 	let storage = "./storage";
 	let agents = 1;
+	let prompt: string | undefined;
 
 	for (let i = 0; i < argv.length; i++) {
 		if (argv[i] === "--bootstrap-key" && argv[i + 1]) {
@@ -27,10 +29,13 @@ function parseArgs(argv: string[]): {
 		} else if (argv[i] === "--agents" && argv[i + 1]) {
 			agents = Number.parseInt(argv[i + 1], 10);
 			i++;
+		} else if (argv[i] === "--prompt" && argv[i + 1]) {
+			prompt = argv[i + 1];
+			i++;
 		}
 	}
 
-	return { bootstrapKey, topic, storage, agents };
+	return { bootstrapKey, topic, storage, agents, prompt };
 }
 
 async function main(): Promise<void> {
@@ -53,6 +58,7 @@ async function main(): Promise<void> {
 		bootstrapKey: args.bootstrapKey,
 		topicHex,
 		workerPath,
+		prompt: args.prompt,
 	});
 	runningAgents.push(firstAgent);
 
@@ -67,6 +73,7 @@ async function main(): Promise<void> {
 			bootstrapKey: key,
 			topicHex,
 			workerPath,
+			prompt: args.prompt,
 		});
 		runningAgents.push(agent);
 	}
