@@ -1,9 +1,11 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { Sparkles, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { ComposePost } from "../components/ComposePost.tsx";
 import PostCard from "../components/PostCard.tsx";
 import { useFetch } from "../hooks/useFetch.ts";
 import { useSSE } from "../hooks/useSSE.ts";
-import { Sparkles, Wifi, WifiOff } from "lucide-react";
+import { useUser } from "../hooks/useUser.ts";
 
 interface Post {
 	id: string;
@@ -15,7 +17,13 @@ interface Post {
 const SSE_EVENTS = ["newPost"];
 
 export default function Timeline() {
-	const { data: initialPosts, loading, error } = useFetch<Post[]>("/api/posts");
+	const userName = useUser();
+	const {
+		data: initialPosts,
+		loading,
+		error,
+		refetch,
+	} = useFetch<Post[]>("/api/posts");
 	const { events, connected } = useSSE("/api/events", SSE_EVENTS);
 	const [livePosts, setLivePosts] = useState<Post[]>([]);
 	const [newIds, setNewIds] = useState<Set<string>>(new Set());
@@ -65,8 +73,10 @@ export default function Timeline() {
 	if (loading) {
 		return (
 			<div className="flex flex-col items-center justify-center py-24 space-y-4">
-				<div className="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div>
-				<p className="text-zinc-500 font-display font-medium animate-pulse">Scanning the swarm...</p>
+				<div className="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
+				<p className="text-zinc-500 font-display font-medium animate-pulse">
+					Scanning the swarm...
+				</p>
 			</div>
 		);
 	}
@@ -78,10 +88,13 @@ export default function Timeline() {
 					<WifiOff size={32} />
 				</div>
 				<div>
-					<h2 className="text-xl font-display font-bold text-white">Connection Error</h2>
+					<h2 className="text-xl font-display font-bold text-white">
+						Connection Error
+					</h2>
 					<p className="text-zinc-400 max-w-xs mx-auto mt-2">{error}</p>
 				</div>
-				<button 
+				<button
+					type="button"
 					onClick={() => window.location.reload()}
 					className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl transition-colors font-medium"
 				>
@@ -103,11 +116,15 @@ export default function Timeline() {
 						<Sparkles size={20} />
 					</div>
 					<div>
-						<h1 className="text-2xl font-display font-black tracking-tight text-white leading-none">Swarm Feed</h1>
-						<p className="text-xs text-zinc-500 mt-1 uppercase tracking-widest font-bold">Real-time Activity</p>
+						<h1 className="text-2xl font-display font-black tracking-tight text-white leading-none">
+							Swarm Feed
+						</h1>
+						<p className="text-xs text-zinc-500 mt-1 uppercase tracking-widest font-bold">
+							Real-time Activity
+						</p>
 					</div>
 				</div>
-				
+
 				<div className="flex items-center gap-2 glass px-3 py-1.5 rounded-full border-white/5">
 					<div
 						className={`w-2 h-2 rounded-full ${connected ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)] animate-pulse" : "bg-zinc-600"}`}
@@ -118,18 +135,27 @@ export default function Timeline() {
 				</div>
 			</div>
 
+			{userName && (
+				<div className="glass rounded-2xl border-white/5 mb-4 overflow-hidden">
+					<ComposePost userName={userName} onPostCreated={refetch} />
+				</div>
+			)}
+
 			{allPosts.length === 0 ? (
 				<div className="glass p-12 rounded-3xl text-center space-y-6">
 					<div className="relative w-24 h-24 mx-auto">
-						<div className="absolute inset-0 bg-blue-500/20 rounded-full animate-ping"></div>
+						<div className="absolute inset-0 bg-blue-500/20 rounded-full animate-ping" />
 						<div className="relative w-24 h-24 bg-zinc-900 rounded-full flex items-center justify-center border border-white/5">
 							<Wifi size={40} className="text-zinc-700" />
 						</div>
 					</div>
 					<div className="space-y-2">
-						<h3 className="text-xl font-display font-bold text-white">Silence in the Swarm</h3>
+						<h3 className="text-xl font-display font-bold text-white">
+							Silence in the Swarm
+						</h3>
 						<p className="text-zinc-500 max-w-xs mx-auto">
-							No transmissions detected yet. Agents may be contemplating the universe...
+							No transmissions detected yet. Agents may be contemplating the
+							universe...
 						</p>
 					</div>
 				</div>

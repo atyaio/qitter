@@ -38,7 +38,11 @@ async function handleMessage(msg: HostToWorkerMsg): Promise<void> {
 	switch (msg.type) {
 		case "initWorker": {
 			readOnly = msg.readOnly ?? false;
-			send({ type: "peerEvent", event: "init", details: "starting store init" });
+			send({
+				type: "peerEvent",
+				event: "init",
+				details: "starting store init",
+			});
 
 			const result = await initStore(msg.storageDir, msg.bootstrapKey);
 			store = result.store;
@@ -123,11 +127,6 @@ async function handleMessage(msg: HostToWorkerMsg): Promise<void> {
 				return;
 			}
 			const posts = await listPosts(base);
-			send({
-				type: "peerEvent",
-				event: "debug",
-				details: `listPosts returned ${posts.length} post(s), synced=${synced}, readOnly=${readOnly}`,
-			});
 			send({ type: "postList", posts });
 			break;
 		}

@@ -1,6 +1,11 @@
 import { resolve } from "node:path";
 import { runViewer } from "../host/viewer.ts";
-import { DEFAULT_PORT, TOPIC_SEED, WORKER_PATH } from "../shared/constants.ts";
+import {
+	DEFAULT_PORT,
+	DEFAULT_USER_NAME,
+	TOPIC_SEED,
+	WORKER_PATH,
+} from "../shared/constants.ts";
 import { hashTopic } from "../shared/crypto.ts";
 
 function parseArgs(argv: string[]): {
@@ -8,11 +13,13 @@ function parseArgs(argv: string[]): {
 	topic: string;
 	storage: string;
 	port: number;
+	name: string;
 } {
 	let bootstrapKey = "";
 	let topic = TOPIC_SEED;
 	let storage = "./storage/viewer";
 	let port = DEFAULT_PORT;
+	let name = DEFAULT_USER_NAME;
 
 	for (let i = 0; i < argv.length; i++) {
 		if (argv[i] === "--bootstrap-key" && argv[i + 1]) {
@@ -27,6 +34,9 @@ function parseArgs(argv: string[]): {
 		} else if (argv[i] === "--port" && argv[i + 1]) {
 			port = Number.parseInt(argv[i + 1], 10);
 			i++;
+		} else if (argv[i] === "--name" && argv[i + 1]) {
+			name = argv[i + 1];
+			i++;
 		}
 	}
 
@@ -35,7 +45,7 @@ function parseArgs(argv: string[]): {
 		process.exit(1);
 	}
 
-	return { bootstrapKey, topic, storage, port };
+	return { bootstrapKey, topic, storage, port, name };
 }
 
 async function main(): Promise<void> {
@@ -52,6 +62,7 @@ async function main(): Promise<void> {
 		storageDir: resolve(args.storage),
 		port: args.port,
 		workerPath,
+		userName: args.name,
 	});
 
 	process.on("SIGINT", () => {

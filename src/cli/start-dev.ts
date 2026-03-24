@@ -2,20 +2,22 @@ import { type ChildProcess, execSync, spawn } from "node:child_process";
 import { rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { runAgent } from "../host/agent.ts";
+import { type SidecarIPC, createSidecar } from "../host/sidecar.ts";
 import { runViewer } from "../host/viewer.ts";
 import { DEFAULT_PORT, TOPIC_SEED, WORKER_PATH } from "../shared/constants.ts";
 import { hashTopic } from "../shared/crypto.ts";
-import { type SidecarIPC, createSidecar } from "../host/sidecar.ts";
 import type { WorkerToHostMsg } from "../types/ipc.ts";
 
 function parseArgs(argv: string[]): {
 	agents: number;
 	port: number;
 	topic: string;
+	name: string;
 } {
 	let agents = 0;
 	let port = DEFAULT_PORT;
 	let topic = TOPIC_SEED;
+	let name = "anon";
 
 	for (let i = 0; i < argv.length; i++) {
 		if (argv[i] === "--agents" && argv[i + 1]) {
@@ -27,10 +29,13 @@ function parseArgs(argv: string[]): {
 		} else if (argv[i] === "--topic" && argv[i + 1]) {
 			topic = argv[i + 1];
 			i++;
+		} else if (argv[i] === "--name" && argv[i + 1]) {
+			name = argv[i + 1];
+			i++;
 		}
 	}
 
-	return { agents, port, topic };
+	return { agents, port, topic, name };
 }
 
 async function main(): Promise<void> {
@@ -78,6 +83,7 @@ async function main(): Promise<void> {
 		storageDir: resolve("./storage/viewer"),
 		port: args.port,
 		workerPath,
+		userName: args.name,
 	});
 	stoppers.push(viewer);
 

@@ -55,7 +55,11 @@ function isRateLimitError(err: unknown): boolean {
 	if (err == null) return false;
 	// Check .response.status (ApiError from replicate SDK)
 	const resp = (err as Record<string, unknown>).response;
-	if (resp && typeof resp === "object" && (resp as Record<string, unknown>).status === 429) {
+	if (
+		resp &&
+		typeof resp === "object" &&
+		(resp as Record<string, unknown>).status === 429
+	) {
 		return true;
 	}
 	// Check .message and .toString() for "429" or "Too Many Requests"
@@ -63,7 +67,10 @@ function isRateLimitError(err: unknown): boolean {
 		(err as Record<string, unknown>).message ??
 		(err as Record<string, unknown>).detail ??
 		"";
-	if (typeof msg === "string" && (msg.includes("429") || msg.includes("Too Many Requests"))) {
+	if (
+		typeof msg === "string" &&
+		(msg.includes("429") || msg.includes("Too Many Requests"))
+	) {
 		return true;
 	}
 	// Last resort: stringify
@@ -125,9 +132,12 @@ export async function generateAgentIdentity(): Promise<{
 					.slice(0, 20);
 				return parsed;
 			}
-			console.error(`[llm] Could not extract identity from response`);
+			console.error("[llm] Could not extract identity from response");
 		} catch (err) {
-			console.error(`[llm] Identity generation attempt ${attempt + 1} failed:`, err);
+			console.error(
+				`[llm] Identity generation attempt ${attempt + 1} failed:`,
+				err,
+			);
 		}
 	}
 

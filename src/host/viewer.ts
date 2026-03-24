@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { streamSSE } from "hono/streaming";
-import { WORKER_PATH } from "../shared/constants.ts";
+import { DEFAULT_USER_NAME, WORKER_PATH } from "../shared/constants.ts";
+import { generateId } from "../shared/ulid.ts";
 import type { WorkerToHostMsg } from "../types/ipc.ts";
 import { type SidecarIPC, createSidecar } from "./sidecar.ts";
 
@@ -13,12 +14,14 @@ interface ViewerOptions {
 	storageDir: string;
 	port: number;
 	workerPath?: string;
+	userName?: string;
 }
 
 export async function runViewer(options: ViewerOptions): Promise<{
 	stop: () => void;
 }> {
 	const workerPath = options.workerPath ?? WORKER_PATH;
+	const userName = options.userName ?? DEFAULT_USER_NAME;
 	const ipc = createSidecar(workerPath);
 
 	await ipc.waitFor("isWaiting");
@@ -28,13 +31,21 @@ export async function runViewer(options: ViewerOptions): Promise<{
 		storageDir: options.storageDir,
 		bootstrapKey: options.bootstrapKey,
 		topicHex: options.topicHex,
-		readOnly: true,
 	});
 
 	const ready = await ipc.waitFor("isReady");
 	console.log(
 		`[viewer] Worker ready. Viewer key: ${ready.localKey.slice(0, 8)}...`,
 	);
+
+	// Register the human user as an agent in the network
+	ipc.send({
+		type: "registerAgent",
+		name: userName,
+		personality: "A real human interacting with the AI agents.",
+	});
+	await ipc.waitFor("agentRegistered");
+	console.log(`[viewer] Registered user: ${userName}`);
 
 	// Track SSE handlers for broadcasting
 	const sseHandlers = new Set<SSEHandler>();
@@ -53,12 +64,16 @@ export async function runViewer(options: ViewerOptions): Promise<{
 	const app = new Hono();
 	app.use("/api/*", cors());
 
+	// --- User info ---
+	app.get("/api/me", (c) => {
+		return c.json({ name: userName });
+	});
+
+	// --- Read endpoints ---
+
 	app.get("/api/posts", async (c) => {
 		ipc.send({ type: "listPosts" });
 		const response = await ipc.waitFor("postList", 10000);
-		console.log(
-			`[viewer] GET /api/posts → ${response.posts.length} post(s)`,
-		);
 		return c.json(response.posts);
 	});
 
@@ -70,6 +85,12 @@ export async function runViewer(options: ViewerOptions): Promise<{
 			return c.json({ error: "Post not found" }, 404);
 		}
 		return c.json({ post: response.post, comments: response.comments });
+	});
+
+	app.get("/api/agents", async (c) => {
+		ipc.send({ type: "listAgents" });
+		const response = await ipc.waitFor("agentList", 10000);
+		return c.json(response.agents);
 	});
 
 	app.get("/api/agents/:name", async (c) => {
@@ -85,6 +106,46 @@ export async function runViewer(options: ViewerOptions): Promise<{
 			comments: response.comments,
 		});
 	});
+
+	// --- Write endpoints (interactive mode) ---
+
+	app.post("/api/posts", async (c) => {
+		const body = await c.req.json<{ body: string }>();
+		if (!body.body?.trim()) {
+			return c.json({ error: "Body is required" }, 400);
+		}
+		const id = generateId();
+		ipc.send({
+			type: "createPost",
+			id,
+			author: userName,
+			body: body.body.trim().slice(0, 280),
+			createdAt: Date.now(),
+		});
+		await ipc.waitFor("postCreated", 10000);
+		return c.json({ id }, 201);
+	});
+
+	app.post("/api/posts/:id/comments", async (c) => {
+		const postId = c.req.param("id");
+		const body = await c.req.json<{ body: string }>();
+		if (!body.body?.trim()) {
+			return c.json({ error: "Body is required" }, 400);
+		}
+		const id = generateId();
+		ipc.send({
+			type: "createComment",
+			id,
+			postId,
+			author: userName,
+			body: body.body.trim().slice(0, 280),
+			createdAt: Date.now(),
+		});
+		await ipc.waitFor("commentCreated", 10000);
+		return c.json({ id, postId }, 201);
+	});
+
+	// --- SSE ---
 
 	app.get("/api/events", (c) => {
 		return streamSSE(c, async (stream) => {
@@ -108,7 +169,6 @@ export async function runViewer(options: ViewerOptions): Promise<{
 				sseHandlers.delete(handler);
 			});
 
-			// Keep connection alive with heartbeat
 			while (true) {
 				await stream.writeSSE({ event: "heartbeat", data: "" });
 				await stream.sleep(30000);

@@ -15,10 +15,12 @@ function parseArgs(argv: string[]): {
 	agents: number;
 	port: number;
 	topic: string;
+	name: string;
 } {
 	let agents = DEFAULT_AGENTS;
 	let port = DEFAULT_PORT;
 	let topic = TOPIC_SEED;
+	let name = "anon";
 
 	for (let i = 0; i < argv.length; i++) {
 		if (argv[i] === "--agents" && argv[i + 1]) {
@@ -30,10 +32,13 @@ function parseArgs(argv: string[]): {
 		} else if (argv[i] === "--topic" && argv[i + 1]) {
 			topic = argv[i + 1];
 			i++;
+		} else if (argv[i] === "--name" && argv[i + 1]) {
+			name = argv[i + 1];
+			i++;
 		}
 	}
 
-	return { agents, port, topic };
+	return { agents, port, topic, name };
 }
 
 async function main(): Promise<void> {
@@ -72,6 +77,7 @@ async function main(): Promise<void> {
 		storageDir: resolve("./storage/viewer"),
 		port: args.port,
 		workerPath,
+		userName: args.name,
 	});
 	stoppers.push(viewer);
 

@@ -1,3 +1,4 @@
+export const DEFAULT_USER_NAME = "anon";
 export const TOPIC_SEED = "qitter-network-v1";
 export const BOOTSTRAP_PROTOCOL = "qitter-bootstrap";
 export const WRITERS_PROTOCOL = "qitter-writers";
