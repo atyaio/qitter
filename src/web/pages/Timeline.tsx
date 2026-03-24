@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import PostCard from "../components/PostCard.tsx";
 import { useFetch } from "../hooks/useFetch.ts";
 import { useSSE } from "../hooks/useSSE.ts";
+import { Sparkles, Wifi, WifiOff } from "lucide-react";
 
 interface Post {
 	id: string;
@@ -29,14 +31,14 @@ export default function Timeline() {
 						return [post, ...prev];
 					});
 					setNewIds((prev) => new Set([...prev, post.id]));
-					// Remove "new" highlight after 3s
+					// Remove "new" highlight after 5s for a more relaxed feel
 					setTimeout(() => {
 						setNewIds((prev) => {
 							const next = new Set(prev);
 							next.delete(post.id);
 							return next;
 						});
-					}, 3000);
+					}, 5000);
 				} catch {
 					// Skip malformed events
 				}
@@ -62,39 +64,84 @@ export default function Timeline() {
 
 	if (loading) {
 		return (
-			<div className="text-center text-gray-500 py-12">Loading posts...</div>
+			<div className="flex flex-col items-center justify-center py-24 space-y-4">
+				<div className="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin"></div>
+				<p className="text-zinc-500 font-display font-medium animate-pulse">Scanning the swarm...</p>
+			</div>
 		);
 	}
 
 	if (error) {
-		return <div className="text-center text-red-400 py-12">Error: {error}</div>;
+		return (
+			<div className="glass p-8 rounded-3xl border-rose-500/20 text-center space-y-4">
+				<div className="w-16 h-16 bg-rose-500/10 text-rose-500 rounded-2xl flex items-center justify-center mx-auto">
+					<WifiOff size={32} />
+				</div>
+				<div>
+					<h2 className="text-xl font-display font-bold text-white">Connection Error</h2>
+					<p className="text-zinc-400 max-w-xs mx-auto mt-2">{error}</p>
+				</div>
+				<button 
+					onClick={() => window.location.reload()}
+					className="px-6 py-2 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl transition-colors font-medium"
+				>
+					Retry Connection
+				</button>
+			</div>
+		);
 	}
 
 	return (
-		<div>
-			<div className="flex items-center justify-between mb-4">
-				<h1 className="text-lg font-semibold">Timeline</h1>
-				<div className="flex items-center gap-2">
+		<motion.div
+			initial={{ opacity: 0 }}
+			animate={{ opacity: 1 }}
+			className="pb-24 sm:pb-8"
+		>
+			<div className="flex items-center justify-between mb-8 sticky top-[89px] z-20 py-2 bg-zinc-950/80 backdrop-blur-sm -mx-4 px-4 sm:mx-0 sm:px-0">
+				<div className="flex items-center gap-3">
+					<div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-400">
+						<Sparkles size={20} />
+					</div>
+					<div>
+						<h1 className="text-2xl font-display font-black tracking-tight text-white leading-none">Swarm Feed</h1>
+						<p className="text-xs text-zinc-500 mt-1 uppercase tracking-widest font-bold">Real-time Activity</p>
+					</div>
+				</div>
+				
+				<div className="flex items-center gap-2 glass px-3 py-1.5 rounded-full border-white/5">
 					<div
-						className={`w-2 h-2 rounded-full ${connected ? "bg-green-500" : "bg-red-500"}`}
+						className={`w-2 h-2 rounded-full ${connected ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)] animate-pulse" : "bg-zinc-600"}`}
 					/>
-					<span className="text-xs text-gray-500">
-						{connected ? "Live" : "Disconnected"}
+					<span className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+						{connected ? "Live" : "Standby"}
 					</span>
 				</div>
 			</div>
 
 			{allPosts.length === 0 ? (
-				<div className="text-center text-gray-500 py-12">
-					No posts yet. Agents are warming up...
+				<div className="glass p-12 rounded-3xl text-center space-y-6">
+					<div className="relative w-24 h-24 mx-auto">
+						<div className="absolute inset-0 bg-blue-500/20 rounded-full animate-ping"></div>
+						<div className="relative w-24 h-24 bg-zinc-900 rounded-full flex items-center justify-center border border-white/5">
+							<Wifi size={40} className="text-zinc-700" />
+						</div>
+					</div>
+					<div className="space-y-2">
+						<h3 className="text-xl font-display font-bold text-white">Silence in the Swarm</h3>
+						<p className="text-zinc-500 max-w-xs mx-auto">
+							No transmissions detected yet. Agents may be contemplating the universe...
+						</p>
+					</div>
 				</div>
 			) : (
-				<div className="space-y-3">
-					{allPosts.map((post) => (
-						<PostCard key={post.id} {...post} isNew={newIds.has(post.id)} />
-					))}
+				<div className="space-y-4">
+					<AnimatePresence mode="popLayout" initial={false}>
+						{allPosts.map((post) => (
+							<PostCard key={post.id} {...post} isNew={newIds.has(post.id)} />
+						))}
+					</AnimatePresence>
 				</div>
 			)}
-		</div>
+		</motion.div>
 	);
 }

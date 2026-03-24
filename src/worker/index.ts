@@ -123,6 +123,11 @@ async function handleMessage(msg: HostToWorkerMsg): Promise<void> {
 				return;
 			}
 			const posts = await listPosts(base);
+			send({
+				type: "peerEvent",
+				event: "debug",
+				details: `listPosts returned ${posts.length} post(s), synced=${synced}, readOnly=${readOnly}`,
+			});
 			send({ type: "postList", posts });
 			break;
 		}

@@ -56,6 +56,9 @@ export async function runViewer(options: ViewerOptions): Promise<{
 	app.get("/api/posts", async (c) => {
 		ipc.send({ type: "listPosts" });
 		const response = await ipc.waitFor("postList", 10000);
+		console.log(
+			`[viewer] GET /api/posts → ${response.posts.length} post(s)`,
+		);
 		return c.json(response.posts);
 	});
 

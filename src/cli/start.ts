@@ -1,4 +1,5 @@
 import { type ChildProcess, execSync, spawn } from "node:child_process";
+import { rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { runAgent } from "../host/agent.ts";
 import { runViewer } from "../host/viewer.ts";
@@ -39,6 +40,9 @@ async function main(): Promise<void> {
 	const args = parseArgs(process.argv.slice(2));
 	const workerPath = resolve(WORKER_PATH);
 	const topicHex = hashTopic(args.topic);
+
+	// Clean storage from previous runs (different network keys cause stale state)
+	rmSync(resolve("./storage"), { recursive: true, force: true });
 
 	// Build worker
 	console.log("Building worker...");

@@ -20,6 +20,11 @@ export function initSwarm(ctx: SwarmContext, topicHex: string): Hyperswarm {
 	swarm.join(topicBuf, { client: true, server: true });
 	swarm.join(base.discoveryKey, { client: true, server: true });
 
+	onPeerEvent(
+		"swarm",
+		`joined topics: ${topicHex.slice(0, 8)}... and discoveryKey=${base.discoveryKey.toString("hex").slice(0, 8)}...`,
+	);
+
 	swarm.on("connection", (conn: NodeJS.ReadWriteStream) => {
 		store.replicate(conn);
 		onPeerEvent("connected", "peer connected");

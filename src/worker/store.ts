@@ -21,8 +21,15 @@ async function applyEvents(
 		addWriter: (key: Buffer, opts: { indexer: boolean }) => Promise<void>;
 	},
 ): Promise<void> {
+	// biome-ignore lint: debug logging in worker (no console restriction)
+	console.log(`[apply] called with ${nodes.length} node(s)`);
+
+	const batch = view.batch();
+
 	for (const node of nodes) {
 		const op = node.value;
+		// biome-ignore lint: debug logging
+		console.log(`[apply] processing op: ${JSON.stringify(op).slice(0, 120)}`);
 
 		if (op.addWriter && typeof op.addWriter === "string") {
 			await host.addWriter(Buffer.from(op.addWriter as string, "hex"), {
@@ -32,14 +39,14 @@ async function applyEvents(
 		}
 
 		if (op.type === "post") {
-			await view.put(`post/${op.id}`, {
+			await batch.put(`post/${op.id}`, {
 				id: op.id as string,
 				author: op.author as string,
 				body: op.body as string,
 				createdAt: op.createdAt as number,
 			});
 		} else if (op.type === "comment") {
-			await view.put(`comment/${op.postId}/${op.id}`, {
+			await batch.put(`comment/${op.postId}/${op.id}`, {
 				id: op.id as string,
 				postId: op.postId as string,
 				author: op.author as string,
@@ -47,12 +54,16 @@ async function applyEvents(
 				createdAt: op.createdAt as number,
 			});
 		} else if (op.type === "registerAgent") {
-			await view.put(`agent/${op.name}`, {
+			await batch.put(`agent/${op.name}`, {
 				name: op.name as string,
 				personality: op.personality as string,
 			});
 		}
 	}
+
+	await batch.flush();
+	// biome-ignore lint: debug logging
+	console.log(`[apply] batch flushed`);
 }
 
 export async function initStore(
